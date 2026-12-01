@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="black">#FF000000</color>
+    <color name="white">#FFFFFFFF</color>
+    <color name="salud_primary">#FF00796B</color>
+    <color name="salud_primary_light">#FFE0F2F1</color>
+    <color name="salud_secondary">#FF0288D1</color>
+    <color name="salud_goal_reached">#FF2E7D32</color>
+    <color name="salud_goal_reached_bg">#FFE8F5E9</color>
+    <color name="salud_warning_bg">#FFFFF8E1</color>
+    <color name="salud_warning_text">#FF8D6E63</color>
+    <color name="salud_text_primary">#FF1C1B1F</color>
+    <color name="salud_text_secondary">#FF5F6368</color>
+    <color name="salud_divider">#FFE0E0E0</color>
+</resources>

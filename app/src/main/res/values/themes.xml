@@ -1,0 +1,15 @@
+<resources xmlns:tools="http://schemas.android.com/tools">
+    <!-- Base application theme. -->
+    <style name="Base.Theme.ITQMonitorDeSalud" parent="Theme.Material3.DayNight.NoActionBar">
+        <!-- Customize your light theme here. -->
+    </style>
+
+    <style name="Theme.ITQMonitorDeSalud" parent="Base.Theme.ITQMonitorDeSalud" />
+
+    <!-- Theme para la pantalla de bienvenida (Splash Screen de androidx.core) -->
+    <style name="Theme.ITQMonitorDeSalud.Starting" parent="Theme.SplashScreen">
+        <item name="windowSplashScreenBackground">?android:attr/colorBackground</item>
+        <item name="windowSplashScreenAnimatedIcon">@mipmap/ic_launcher_round</item>
+        <item name="postSplashScreenTheme">@style/Theme.ITQMonitorDeSalud</item>
+    </style>
+</resources>
