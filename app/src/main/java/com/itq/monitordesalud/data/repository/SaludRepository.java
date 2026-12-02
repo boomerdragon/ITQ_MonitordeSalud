@@ -52,7 +52,7 @@ import java.util.concurrent.Future;
 public class SaludRepository {
 
     /** Umbral de pasos pendientes para volcar (flush) escrituras en lote a Room. */
-    public static final int BATCH_PERSIST_THRESHOLD = 1000;
+    public static final int BATCH_PERSIST_THRESHOLD = 100;
 
     /** Factor de conversion biometrico: 0.75 metros promedio por paso. */
     private static final double METERS_PER_STEP = 0.75;
@@ -209,6 +209,7 @@ public class SaludRepository {
         int sanitized = Math.max(1, newGoal);
         preferences.setDailyGoal(sanitized);
         dailyGoalLiveData.postValue(sanitized);
+        syncGoalToCloud(sanitized);
         ioExecutor.execute(() -> {
             ensureTodayLoadedLocked();
             if (cachedTodayPaso != null) {
@@ -415,10 +416,36 @@ public class SaludRepository {
                 .set(map, SetOptions.merge());
     }
 
+    private void syncGoalToCloud(int goal) {
+        String uid = authManager.getUserId();
+        if (uid == null) {
+            return;
+        }
+        Map<String, Object> map = new HashMap<>();
+        map.put("dailyGoal", goal);
+        firestore.collection("users")
+                .document(uid)
+                .set(map, SetOptions.merge());
+    }
+
     /**
      * Descarga el historial guardado en Cloud Firestore e inserta o actualiza la base de datos local SQLite (Room).
      */
     private void downloadCloudHistory(@NonNull String uid) {
+        firestore.collection("users")
+                .document(uid)
+                .get()
+                .addOnSuccessListener(documentSnapshot -> {
+                    if (documentSnapshot != null && documentSnapshot.exists()) {
+                        Long cloudGoal = documentSnapshot.getLong("dailyGoal");
+                        if (cloudGoal != null) {
+                            int goalInt = cloudGoal.intValue();
+                            preferences.setDailyGoal(goalInt);
+                            dailyGoalLiveData.postValue(goalInt);
+                        }
+                    }
+                });
+
         firestore.collection("users")
                 .document(uid)
                 .collection("registro_pasos")

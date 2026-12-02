@@ -5,11 +5,15 @@ import {
   onAuthStateChanged,
   signInWithEmailAndPassword,
   createUserWithEmailAndPassword,
-  signOut
+  signOut,
+  GoogleAuthProvider,
+  GithubAuthProvider,
+  signInWithPopup
 } from "https://www.gstatic.com/firebasejs/10.9.0/firebase-auth.js";
 import {
   getFirestore,
   collection,
+  doc,
   query,
   orderBy,
   limit,
@@ -43,6 +47,8 @@ const authTitle = document.getElementById('auth-title');
 const emailInput = document.getElementById('email');
 const passwordInput = document.getElementById('password');
 const btnSubmit = document.getElementById('btn-submit');
+const btnGoogle = document.getElementById('btn-google');
+const btnGithub = document.getElementById('btn-github');
 const btnToggleMode = document.getElementById('btn-toggle-mode');
 const authError = document.getElementById('auth-error');
 
@@ -57,7 +63,18 @@ const historyTableBody = document.getElementById('history-table-body');
 // Variables de estado local
 let isRegisterMode = false;
 let unsubscribeFirestore = null;
+let unsubscribeUserDoc = null;
 let weeklyChart = null;
+let currentGoal = 10000;
+let latestRecords = [];
+
+// Función auxiliar para formatear una fecha a YYYY-MM-DD en hora local
+function getLocalDateString(date = new Date()) {
+  const year = date.getFullYear();
+  const month = String(date.getMonth() + 1).padStart(2, '0');
+  const day = String(date.getDate()).padStart(2, '0');
+  return `${year}-${month}-${day}`;
+}
 
 // Alternar entre modo Iniciar Sesión y Registrarse
 btnToggleMode.addEventListener('click', () => {
@@ -98,6 +115,30 @@ btnLogout.addEventListener('click', () => {
   signOut(auth);
 });
 
+// Inicio de Sesión con Google
+btnGoogle.addEventListener('click', async () => {
+  authError.classList.add('hidden');
+  try {
+    const provider = new GoogleAuthProvider();
+    await signInWithPopup(auth, provider);
+  } catch (err) {
+    authError.textContent = err.message || "Error al autenticar con Google.";
+    authError.classList.remove('hidden');
+  }
+});
+
+// Inicio de Sesión con GitHub
+btnGithub.addEventListener('click', async () => {
+  authError.classList.add('hidden');
+  try {
+    const provider = new GithubAuthProvider();
+    await signInWithPopup(auth, provider);
+  } catch (err) {
+    authError.textContent = err.message || "Error al autenticar con GitHub.";
+    authError.classList.remove('hidden');
+  }
+});
+
 // Observador de Estado de Autenticación
 onAuthStateChanged(auth, (user) => {
   if (user) {
@@ -115,14 +156,28 @@ onAuthStateChanged(auth, (user) => {
       unsubscribeFirestore();
       unsubscribeFirestore = null;
     }
+    if (unsubscribeUserDoc) {
+      unsubscribeUserDoc();
+      unsubscribeUserDoc = null;
+    }
     authSection.classList.remove('hidden');
     dashboardSection.classList.add('hidden');
     userSection.classList.add('hidden');
   }
 });
 
-// Escucha en tiempo real de la subcolección de pasos del usuario
+// Escucha en tiempo real de la subcolección de pasos y perfil del usuario
 function subscribeToUserSteps(uid) {
+  const userDocRef = doc(db, "users", uid);
+  unsubscribeUserDoc = onSnapshot(userDocRef, (docSnap) => {
+    if (docSnap.exists() && docSnap.data().dailyGoal) {
+      currentGoal = docSnap.data().dailyGoal;
+      renderDashboardData(latestRecords, currentGoal);
+    }
+  }, (error) => {
+    console.error("Error al escuchar perfil de usuario:", error);
+  });
+
   const stepsRef = collection(db, "users", uid, "registro_pasos");
   const q = query(stepsRef, orderBy("fechaId", "desc"), limit(30));
 
@@ -131,16 +186,16 @@ function subscribeToUserSteps(uid) {
     snapshot.forEach((doc) => {
       records.push(doc.data());
     });
-
-    renderDashboardData(records);
+    latestRecords = records;
+    renderDashboardData(records, currentGoal);
   }, (error) => {
     console.error("Error al escuchar Firestore:", error);
   });
 }
 
 // Renderizado dinamico de datos en el Dashboard
-function renderDashboardData(records) {
-  const todayStr = new Date().toISOString().split('T')[0];
+function renderDashboardData(records, goal = currentGoal) {
+  const todayStr = getLocalDateString();
   const todayRecord = records.find(r => r.fechaId === todayStr) || {
     pasosAcumulados: 0,
     distanciaKm: 0,
@@ -148,19 +203,18 @@ function renderDashboardData(records) {
     metaAlcanzada: false
   };
 
-  const currentGoal = 10000; // Meta objetivo por defecto
   const steps = todayRecord.pasosAcumulados || 0;
-  const distance = todayRecord.distanciaKm || (steps * 0.75 / 1000);
-  const calories = todayRecord.caloriasKcal || (steps * 0.04);
-  const isGoalReached = steps >= currentGoal;
+  const distance = todayRecord.distanciaKm ?? (steps * 0.75 / 1000);
+  const calories = todayRecord.caloriasKcal ?? (steps * 0.04);
+  const isGoalReached = steps >= goal;
 
   // Actualizar tarjeta principal de hoy
   metricSteps.textContent = steps.toLocaleString();
-  metricGoalText.textContent = `Meta diaria: ${currentGoal.toLocaleString()} pasos`;
+  metricGoalText.textContent = `Meta diaria: ${goal.toLocaleString()} pasos`;
   metricDistance.textContent = `${distance.toFixed(2)} km`;
   metricCalories.textContent = `${Math.round(calories)} kcal`;
 
-  const percent = Math.min(100, Math.round((steps / currentGoal) * 100));
+  const percent = Math.min(100, Math.round((steps / goal) * 100));
   progressBarFill.style.width = `${percent}%`;
 
   if (isGoalReached) {
@@ -174,10 +228,10 @@ function renderDashboardData(records) {
   }
 
   // Renderizar Gráfico Semanal
-  renderChart(records, currentGoal);
+  renderChart(records, goal);
 
   // Renderizar Tabla de Historial
-  renderHistoryTable(records);
+  renderHistoryTable(records, goal);
 }
 
 // Renderizado de Gráfica de Barras con Chart.js
@@ -194,7 +248,7 @@ function renderChart(records, goal) {
   for (let i = 6; i >= 0; i--) {
     const d = new Date(today);
     d.setDate(d.getDate() - i);
-    const dateStr = d.toISOString().split('T')[0];
+    const dateStr = getLocalDateString(d);
     const steps = recordsByDate[dateStr] || 0;
 
     const labelFormatted = `${d.getDate()}/${d.getMonth() + 1}`;
@@ -239,7 +293,7 @@ function renderChart(records, goal) {
 }
 
 // Renderizado de la Tabla de Historial
-function renderHistoryTable(records) {
+function renderHistoryTable(records, goal = currentGoal) {
   if (records.length === 0) {
     historyTableBody.innerHTML = `
       <tr>
@@ -251,16 +305,19 @@ function renderHistoryTable(records) {
   let html = '';
   records.forEach(item => {
     const steps = item.pasosAcumulados || 0;
-    const distance = item.distanciaKm || (steps * 0.75 / 1000);
-    const calories = item.caloriasKcal || (steps * 0.04);
-    const reached = item.metaAlcanzada || (steps >= 10000);
+    const distance = item.distanciaKm ?? (steps * 0.75 / 1000);
+    const calories = item.caloriasKcal ?? (steps * 0.04);
+    const reached = item.metaAlcanzada || (steps >= goal);
 
     const badgeClass = reached ? 'chip chip-reached' : 'chip chip-progress';
     const badgeText = reached ? 'Meta alcanzada' : 'En progreso';
+    const escapedFechaId = String(item.fechaId || '').replace(/[&<>"']/g, c => ({
+      '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+    }[c]));
 
     html += `
       <tr>
-        <td><strong>${item.fechaId}</strong></td>
+        <td><strong>${escapedFechaId}</strong></td>
         <td>${steps.toLocaleString()} pasos</td>
         <td>${distance.toFixed(2)} km</td>
         <td>${Math.round(calories)} kcal</td>

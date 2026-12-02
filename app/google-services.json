@@ -72,11 +72,27 @@
       },
       "oauth_client": [
         {
+          "client_id": "396045012842-2m952oe9q50mije0sfp6ukoit028i494.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.itq.monitordesalud",
+            "certificate_hash": "4ee927864cc116877e5c11196067f7ba2d7768e2"
+          }
+        },
+        {
           "client_id": "396045012842-9u58rbealg5jjjbk7uqlcsl1186rvfo3.apps.googleusercontent.com",
           "client_type": 1,
           "android_info": {
             "package_name": "com.itq.monitordesalud",
             "certificate_hash": "b6a5577bb90bf20709c0dcb8206b6424d5491990"
+          }
+        },
+        {
+          "client_id": "396045012842-b8nak4i603thcoca7cj16dtl2gnt5bpn.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.itq.monitordesalud",
+            "certificate_hash": "a57fe3cb90de15f9fa2c92f6ccd878dca80b9f8e"
           }
         },
         {
