@@ -18,12 +18,12 @@ import {
 
 // Configuración de Firebase (Se conecta al proyecto de Firebase)
 const firebaseConfig = window.FIREBASE_CONFIG || {
-  apiKey: "AIzaSy_YOUR_API_KEY_HERE",
-  authDomain: "itq-monitor-salud.firebaseapp.com",
-  projectId: "itq-monitor-salud",
-  storageBucket: "itq-monitor-salud.appspot.com",
-  messagingSenderId: "123456789012",
-  appId: "1:123456789012:web:abcdef1234567890"
+  apiKey: "AIzaSyCO5PJZvhzv79MXZcugrtmblbspPNUnrK8",
+  authDomain: "fir-sample-d4a7d.firebaseapp.com",
+  projectId: "fir-sample-d4a7d",
+  storageBucket: "fir-sample-d4a7d.firebasestorage.app",
+  messagingSenderId: "396045012842",
+  appId: "1:396045012842:web:5c221b29d46ca1b9d6df13"
 };
 
 // Inicialización de Firebase
