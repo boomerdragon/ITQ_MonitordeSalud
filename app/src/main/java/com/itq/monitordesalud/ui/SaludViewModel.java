@@ -7,6 +7,8 @@ import androidx.lifecycle.AndroidViewModel;
 import androidx.lifecycle.LiveData;
 import androidx.lifecycle.Transformations;
 
+import com.google.firebase.auth.FirebaseUser;
+import com.itq.monitordesalud.data.auth.FirebaseAuthManager;
 import com.itq.monitordesalud.data.local.PasoEntity;
 import com.itq.monitordesalud.data.repository.SaludRepository;
 
@@ -30,6 +32,7 @@ import java.util.List;
 public class SaludViewModel extends AndroidViewModel {
 
     private final SaludRepository repository;
+    private final FirebaseAuthManager authManager;
     private final LiveData<PasoEntity> todayPaso;
     private final LiveData<Integer> todaySteps;
     private final LiveData<List<PasoEntity>> ultimosSieteDias;
@@ -44,11 +47,29 @@ public class SaludViewModel extends AndroidViewModel {
     public SaludViewModel(@NonNull Application application) {
         super(application);
         this.repository = SaludRepository.getInstance(application);
+        this.authManager = FirebaseAuthManager.getInstance();
         this.todayPaso = repository.getTodayPaso();
         this.todaySteps = Transformations.map(todayPaso, paso -> paso != null ? paso.getPasosAcumulados() : 0);
         this.ultimosSieteDias = repository.getUltimosSieteDias();
         this.dailyGoal = repository.getDailyGoal();
         this.serviceRunning = repository.isServiceRunning();
+    }
+
+    @NonNull
+    public LiveData<FirebaseUser> getCurrentUserLiveData() {
+        return authManager.getCurrentUserLiveData();
+    }
+
+    public void signIn(@NonNull String email, @NonNull String password, @NonNull FirebaseAuthManager.OnAuthResultListener listener) {
+        authManager.signIn(email, password, listener);
+    }
+
+    public void signUp(@NonNull String email, @NonNull String password, @NonNull FirebaseAuthManager.OnAuthResultListener listener) {
+        authManager.signUp(email, password, listener);
+    }
+
+    public void signOut() {
+        authManager.signOut();
     }
 
     /**

@@ -1,0 +1,105 @@
+{
+  "project_info": {
+    "project_number": "396045012842",
+    "project_id": "fir-sample-d4a7d",
+    "storage_bucket": "fir-sample-d4a7d.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:396045012842:android:7db8982ebc5a6bdad6df13",
+        "android_client_info": {
+          "package_name": "com.ejemplo.firestorearchiveroapp"
+        }
+      },
+      "oauth_client": [
+        {
+          "client_id": "396045012842-3ufvdq3rjrbummudt3ejp1c5b7s27ns4.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
+      "api_key": [
+        {
+          "current_key": "AIzaSyCO5PJZvhzv79MXZcugrtmblbspPNUnrK8"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": [
+            {
+              "client_id": "396045012842-3ufvdq3rjrbummudt3ejp1c5b7s27ns4.apps.googleusercontent.com",
+              "client_type": 3
+            }
+          ]
+        }
+      }
+    },
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:396045012842:android:860873026fcf2f10d6df13",
+        "android_client_info": {
+          "package_name": "com.ejemplo.integracionfullstackproyectoapp"
+        }
+      },
+      "oauth_client": [
+        {
+          "client_id": "396045012842-3ufvdq3rjrbummudt3ejp1c5b7s27ns4.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
+      "api_key": [
+        {
+          "current_key": "AIzaSyCO5PJZvhzv79MXZcugrtmblbspPNUnrK8"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": [
+            {
+              "client_id": "396045012842-3ufvdq3rjrbummudt3ejp1c5b7s27ns4.apps.googleusercontent.com",
+              "client_type": 3
+            }
+          ]
+        }
+      }
+    },
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:396045012842:android:5c221b29d46ca1b9d6df13",
+        "android_client_info": {
+          "package_name": "com.itq.monitordesalud"
+        }
+      },
+      "oauth_client": [
+        {
+          "client_id": "396045012842-9u58rbealg5jjjbk7uqlcsl1186rvfo3.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.itq.monitordesalud",
+            "certificate_hash": "b6a5577bb90bf20709c0dcb8206b6424d5491990"
+          }
+        },
+        {
+          "client_id": "396045012842-3ufvdq3rjrbummudt3ejp1c5b7s27ns4.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
+      "api_key": [
+        {
+          "current_key": "AIzaSyCO5PJZvhzv79MXZcugrtmblbspPNUnrK8"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": [
+            {
+              "client_id": "396045012842-3ufvdq3rjrbummudt3ejp1c5b7s27ns4.apps.googleusercontent.com",
+              "client_type": 3
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

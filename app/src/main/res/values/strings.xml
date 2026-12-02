@@ -1,6 +1,6 @@
 <resources>
-    <string name="app_name">ITQ - Monitor de Salud</string>
-    <string name="titulo_dashboard">Monitor de Salud</string>
+    <string name="app_name">QuickFox - Steps Monitor</string>
+    <string name="titulo_dashboard">QuickFox - Steps Monitor</string>
     <string name="subtitulo_hoy">Actividad de hoy</string>
     <string name="etiqueta_pasos">pasos</string>
     <string name="formato_pasos_cantidad">%1$s pasos</string>
@@ -40,4 +40,26 @@
     <string name="ayer">Ayer</string>
     <string name="error_meta_invalida">Ingresa una meta válida mayor a 0</string>
     <string name="desc_powered_by">Powered by ITQ</string>
+    <string name="hint_correo_electronico">Correo electrónico</string>
+    <string name="hint_contrasena">Contraseña (min. 6 caracteres)</string>
+    <string name="switch_modo_registro">Crear nueva cuenta</string>
+    <string name="titulo_dialogo_login">Iniciar sesión</string>
+    <string name="titulo_dialogo_registro">Crear cuenta</string>
+    <string name="btn_iniciar_sesion">Iniciar sesión / Registrarse</string>
+    <string name="btn_cerrar_sesion">Cerrar sesión</string>
+    <string name="usuario_anonimo">Modo local (Sin autenticar)</string>
+    <string name="msg_sesion_iniciada">Sesión iniciada correctamente</string>
+    <string name="msg_cuenta_creada">Cuenta creada correctamente</string>
+    <string name="sync_desactivado">Sincronización en la nube desactivada</string>
+    <string name="sync_activo">Sincronizado con Cloud Firestore</string>
+    <string name="login_subtitulo">Inicia sesión para sincronizar tus pasos y metas</string>
+    <string name="login_titulo_sesion">Iniciar Sesión</string>
+    <string name="login_titulo_registro">Crear Cuenta</string>
+    <string name="login_btn_iniciar">Iniciar Sesión</string>
+    <string name="login_btn_registrar">Crear Cuenta</string>
+    <string name="login_toggle_ir_registro">¿No tienes cuenta? Regístrate</string>
+    <string name="login_toggle_ir_sesion">¿Ya tienes cuenta? Inicia sesión</string>
+    <string name="login_o_continua">o continúa con</string>
+    <string name="login_btn_google">Iniciar sesión con Google</string>
+    <string name="login_btn_modo_local">Continuar en modo local</string>
 </resources>

@@ -1,6 +1,7 @@
 package com.itq.monitordesalud;
 
 import android.Manifest;
+import android.content.Intent;
 import android.content.pm.PackageManager;
 import android.hardware.SensorManager;
 import android.os.Build;
@@ -13,10 +14,10 @@ import android.widget.Toast;
 
 import androidx.activity.result.ActivityResultLauncher;
 import androidx.activity.result.contract.ActivityResultContracts;
+import androidx.annotation.NonNull;
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.core.content.ContextCompat;
 import androidx.core.graphics.Insets;
-import androidx.core.splashscreen.SplashScreen;
 import androidx.core.view.ViewCompat;
 import androidx.core.view.WindowCompat;
 import androidx.core.view.WindowInsetsCompat;
@@ -37,6 +38,8 @@ import com.google.android.material.card.MaterialCardView;
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 import com.google.android.material.materialswitch.MaterialSwitch;
 import com.google.android.material.progressindicator.LinearProgressIndicator;
+import com.google.firebase.auth.FirebaseUser;
+import com.itq.monitordesalud.data.auth.FirebaseAuthManager;
 import com.itq.monitordesalud.data.local.PasoEntity;
 import com.itq.monitordesalud.notification.NotificationHelper;
 import com.itq.monitordesalud.sensor.StepSensorManager;
@@ -86,6 +89,9 @@ public class MainActivity extends AppCompatActivity {
     private TextView tvDistanciaHoy;
     private TextView tvCaloriasHoy;
     private TextView tvHistorialVacio;
+    private TextView tvUsuarioEmail;
+    private TextView tvUsuarioEstadoSync;
+    private MaterialButton btnAuthAccion;
     private LinearProgressIndicator progressMeta;
     private MaterialCardView cardPermisos;
     private MaterialSwitch switchBackgroundService;
@@ -105,10 +111,6 @@ public class MainActivity extends AppCompatActivity {
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
-        final long splashStartTime = System.currentTimeMillis();
-        SplashScreen splashScreen = SplashScreen.installSplashScreen(this);
-        splashScreen.setKeepOnScreenCondition(() -> System.currentTimeMillis() - splashStartTime < 2500L);
-
         super.onCreate(savedInstanceState);
         WindowCompat.enableEdgeToEdge(getWindow());
         setContentView(R.layout.activity_main);
@@ -176,6 +178,9 @@ public class MainActivity extends AppCompatActivity {
         tvDistanciaHoy = findViewById(R.id.tv_distancia_hoy);
         tvCaloriasHoy = findViewById(R.id.tv_calorias_hoy);
         tvHistorialVacio = findViewById(R.id.tv_historial_vacio);
+        tvUsuarioEmail = findViewById(R.id.tv_usuario_email);
+        tvUsuarioEstadoSync = findViewById(R.id.tv_usuario_estado_sync);
+        btnAuthAccion = findViewById(R.id.btn_auth_accion);
         progressMeta = findViewById(R.id.progress_meta);
         cardPermisos = findViewById(R.id.card_permisos);
         switchBackgroundService = findViewById(R.id.switch_background_service);
@@ -198,6 +203,18 @@ public class MainActivity extends AppCompatActivity {
 
         MaterialButton btnEditarMeta = findViewById(R.id.btn_editar_meta);
         btnEditarMeta.setOnClickListener(v -> showEditGoalDialog());
+
+        btnAuthAccion.setOnClickListener(v -> {
+            FirebaseUser currentUser = viewModel.getCurrentUserLiveData().getValue();
+            if (currentUser != null) {
+                viewModel.signOut();
+                Toast.makeText(this, "Sesión cerrada", Toast.LENGTH_SHORT).show();
+            }
+            Intent intent = new Intent(this, com.itq.monitordesalud.ui.auth.LoginActivity.class);
+            intent.addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP | Intent.FLAG_ACTIVITY_NEW_TASK);
+            startActivity(intent);
+            finish();
+        });
 
         updatingSwitchProgrammatically = true;
         switchBackgroundService.setChecked(viewModel.isBackgroundTrackingEnabled());
@@ -226,6 +243,18 @@ public class MainActivity extends AppCompatActivity {
 
     /** Suscribe la interfaz a los cambios emitidos por los flujos LiveData del ViewModel. */
     private void observeViewModel() {
+        viewModel.getCurrentUserLiveData().observe(this, user -> {
+            if (user != null) {
+                tvUsuarioEmail.setText(user.getEmail() != null ? user.getEmail() : user.getUid());
+                tvUsuarioEstadoSync.setText(R.string.sync_activo);
+                btnAuthAccion.setText(R.string.btn_cerrar_sesion);
+            } else {
+                tvUsuarioEmail.setText(R.string.usuario_anonimo);
+                tvUsuarioEstadoSync.setText(R.string.sync_desactivado);
+                btnAuthAccion.setText(R.string.btn_iniciar_sesion);
+            }
+        });
+
         viewModel.getTodayPaso().observe(this, paso -> {
             latestTodayPaso = paso;
             renderTodaySummary();

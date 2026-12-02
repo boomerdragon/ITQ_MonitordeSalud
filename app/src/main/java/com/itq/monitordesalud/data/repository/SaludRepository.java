@@ -7,13 +7,19 @@ import androidx.annotation.WorkerThread;
 import androidx.lifecycle.LiveData;
 import androidx.lifecycle.MutableLiveData;
 
+import com.google.firebase.firestore.DocumentSnapshot;
+import com.google.firebase.firestore.FirebaseFirestore;
+import com.google.firebase.firestore.SetOptions;
+import com.itq.monitordesalud.data.auth.FirebaseAuthManager;
 import com.itq.monitordesalud.data.local.AppDatabase;
 import com.itq.monitordesalud.data.local.PasoDao;
 import com.itq.monitordesalud.data.local.PasoEntity;
 import com.itq.monitordesalud.data.prefs.StepPreferences;
 
 import java.time.LocalDate;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.concurrent.Callable;
 import java.util.concurrent.ExecutionException;
 import java.util.concurrent.ExecutorService;
@@ -24,7 +30,8 @@ import java.util.concurrent.Future;
  * Repositorio central de datos que implementa el patron <b>Single Source of Truth (SSOT)</b>.
  * <p>
  * Coordina la lectura de sensores de hardware, calculos biometricos (distancia y calorias),
- * la persistencia en base de datos Room y las preferencias del usuario.
+ * la persistencia en base de datos Room, preferencias del usuario y sincronizacion
+ * bidireccional en la nube mediante Cloud Firestore.
  * </p>
  * <h3>Responsabilidades clave:</h3>
  * <ul>
@@ -32,6 +39,8 @@ import java.util.concurrent.Future;
  *       gestionando reinicios del dispositivo (cuando el contador vuelve a 0).</li>
  *   <li><b>Optimizacion de escrituras (RF-03):</b> Mantiene un bufer en memoria y realiza escrituras por lotes
  *       (cada 1,000 pasos, al alcanzar la meta diaria o en cambios de medianoche).</li>
+ *   <li><b>Sincronizacion en la nube (Firestore):</b> Envia copias respaldadas a {@code users/{uid}/registro_pasos/{fechaId}}
+ *       y descarga el historial del usuario cuando este inicia sesion.</li>
  *   <li><b>Cambio de medianoche:</b> Detecta el paso a un nuevo dia (00:00 h YYYY-MM-DD), persiste el registro
  *       anterior y reinicia el conteo diario a 0.</li>
  *   <li><b>Hilos de ejecucion (Threading):</b> Ejecuta todas las operaciones I/O en un {@link ExecutorService}
@@ -57,6 +66,8 @@ public class SaludRepository {
     private final PasoDao pasoDao;
     private final StepPreferences preferences;
     private final ExecutorService ioExecutor;
+    private final FirebaseAuthManager authManager;
+    private final FirebaseFirestore firestore;
 
     private final MutableLiveData<PasoEntity> todayPasoLiveData = new MutableLiveData<>();
     private final MutableLiveData<Integer> dailyGoalLiveData = new MutableLiveData<>();
@@ -78,7 +89,16 @@ public class SaludRepository {
         this.pasoDao = AppDatabase.getInstance(appContext).pasoDao();
         this.preferences = new StepPreferences(appContext);
         this.ioExecutor = Executors.newSingleThreadExecutor();
+        this.authManager = FirebaseAuthManager.getInstance();
+        this.firestore = FirebaseFirestore.getInstance();
         this.dailyGoalLiveData.setValue(preferences.getDailyGoal());
+
+        authManager.getCurrentUserLiveData().observeForever(user -> {
+            if (user != null) {
+                downloadCloudHistory(user.getUid());
+            }
+        });
+
         ioExecutor.execute(this::ensureTodayLoadedLocked);
     }
 
@@ -360,13 +380,77 @@ public class SaludRepository {
     }
 
     /**
-     * Escribe en Room los pasos acumulados pendientes si es mayor a 0.
+     * Escribe en Room los pasos acumulados pendientes si es mayor a 0 y sincroniza con Cloud Firestore.
      */
     private void flushPendingStepsLocked() {
-        if (cachedTodayPaso != null && pendingStepsSinceLastSave > 0) {
-            pasoDao.insertOrUpdate(cachedTodayPaso);
-            pendingStepsSinceLastSave = 0;
+        if (cachedTodayPaso != null) {
+            if (pendingStepsSinceLastSave > 0) {
+                pasoDao.insertOrUpdate(cachedTodayPaso);
+                pendingStepsSinceLastSave = 0;
+            }
+            syncPasoToCloudLocked(cachedTodayPaso);
         }
+    }
+
+    /**
+     * Sincroniza la entidad de pasos en la nube (Cloud Firestore) bajo la colección del usuario autenticado.
+     */
+    private void syncPasoToCloudLocked(@NonNull PasoEntity paso) {
+        String uid = authManager.getUserId();
+        if (uid == null) {
+            return;
+        }
+        Map<String, Object> map = new HashMap<>();
+        map.put("fechaId", paso.getFechaId());
+        map.put("pasosAcumulados", paso.getPasosAcumulados());
+        map.put("distanciaKm", paso.getDistanciaKm());
+        map.put("caloriasKcal", paso.getCaloriasKcal());
+        map.put("metaAlcanzada", paso.isMetaAlcanzada());
+        map.put("lastUpdatedAt", paso.getLastUpdatedAt());
+
+        firestore.collection("users")
+                .document(uid)
+                .collection("registro_pasos")
+                .document(paso.getFechaId())
+                .set(map, SetOptions.merge());
+    }
+
+    /**
+     * Descarga el historial guardado en Cloud Firestore e inserta o actualiza la base de datos local SQLite (Room).
+     */
+    private void downloadCloudHistory(@NonNull String uid) {
+        firestore.collection("users")
+                .document(uid)
+                .collection("registro_pasos")
+                .get()
+                .addOnSuccessListener(querySnapshot -> {
+                    if (querySnapshot == null || querySnapshot.isEmpty()) {
+                        return;
+                    }
+                    ioExecutor.execute(() -> {
+                        for (DocumentSnapshot doc : querySnapshot.getDocuments()) {
+                            String fechaId = doc.getString("fechaId");
+                            Long pasos = doc.getLong("pasosAcumulados");
+                            Double dist = doc.getDouble("distanciaKm");
+                            Double cal = doc.getDouble("caloriasKcal");
+                            Boolean meta = doc.getBoolean("metaAlcanzada");
+                            Long lastUpdated = doc.getLong("lastUpdatedAt");
+
+                            if (fechaId != null) {
+                                PasoEntity entity = new PasoEntity(
+                                        fechaId,
+                                        pasos != null ? pasos.intValue() : 0,
+                                        dist != null ? dist : 0.0,
+                                        cal != null ? cal : 0.0,
+                                        Boolean.TRUE.equals(meta),
+                                        lastUpdated != null ? lastUpdated : System.currentTimeMillis()
+                                );
+                                pasoDao.insertOrUpdate(entity);
+                            }
+                        }
+                        ensureTodayLoadedLocked();
+                    });
+                });
     }
 
     /**
