@@ -139,6 +139,28 @@ public class FirebaseAuthManager {
     }
 
     /**
+     * Autentica con proveedor OAuth de GitHub en Android utilizando startActivityForSignInWithProvider.
+     *
+     * @param activity Actividad desde donde se lanza el flujo OAuth.
+     * @param listener Callback con el resultado de la operación.
+     */
+    public void signInWithGitHub(@NonNull android.app.Activity activity, @NonNull OnAuthResultListener listener) {
+        com.google.firebase.auth.OAuthProvider.Builder provider = com.google.firebase.auth.OAuthProvider.newBuilder("github.com");
+        provider.addCustomParameter("allow_signup", "true");
+
+        firebaseAuth.startActivityForSignInWithProvider(activity, provider.build())
+                .addOnSuccessListener(authResult -> {
+                    FirebaseUser user = authResult.getUser();
+                    if (user != null) {
+                        listener.onSuccess(user);
+                    } else {
+                        listener.onError("No se pudo obtener el usuario autenticado con GitHub.");
+                    }
+                })
+                .addOnFailureListener(e -> listener.onError(parseAuthError(e)));
+    }
+
+    /**
      * Convierte las excepciones de Firebase Auth en mensajes descriptivos para el usuario.
      */
     private String parseAuthError(@NonNull Exception e) {

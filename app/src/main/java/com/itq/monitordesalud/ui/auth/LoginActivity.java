@@ -48,6 +48,7 @@ public class LoginActivity extends AppCompatActivity {
     private MaterialButton btnSubmit;
     private MaterialButton btnToggleMode;
     private MaterialButton btnGoogleLogin;
+    private MaterialButton btnGithubLogin;
     private MaterialButton btnContinueGuest;
     private LinearProgressIndicator progressLogin;
 
@@ -121,12 +122,14 @@ public class LoginActivity extends AppCompatActivity {
         btnSubmit = findViewById(R.id.btn_login_submit);
         btnToggleMode = findViewById(R.id.btn_toggle_mode);
         btnGoogleLogin = findViewById(R.id.btn_google_login);
+        btnGithubLogin = findViewById(R.id.btn_github_login);
         btnContinueGuest = findViewById(R.id.btn_continue_guest);
         progressLogin = findViewById(R.id.progress_login);
 
         btnSubmit.setOnClickListener(v -> performEmailAuth());
         btnToggleMode.setOnClickListener(v -> toggleAuthMode());
         btnGoogleLogin.setOnClickListener(v -> startGoogleSignIn());
+        btnGithubLogin.setOnClickListener(v -> startGitHubSignIn());
         btnContinueGuest.setOnClickListener(v -> navigateToMain());
     }
 
@@ -184,6 +187,24 @@ public class LoginActivity extends AppCompatActivity {
         googleSignInLauncher.launch(signInIntent);
     }
 
+    private void startGitHubSignIn() {
+        showLoading(true);
+        FirebaseAuthManager.getInstance().signInWithGitHub(this, new FirebaseAuthManager.OnAuthResultListener() {
+            @Override
+            public void onSuccess(@NonNull FirebaseUser user) {
+                showLoading(false);
+                Toast.makeText(LoginActivity.this, R.string.msg_sesion_iniciada, Toast.LENGTH_SHORT).show();
+                navigateToMain();
+            }
+
+            @Override
+            public void onError(@NonNull String errorMessage) {
+                showLoading(false);
+                Toast.makeText(LoginActivity.this, errorMessage, Toast.LENGTH_LONG).show();
+            }
+        });
+    }
+
     private void performGoogleFirebaseLogin(String idToken) {
         FirebaseAuthManager.getInstance().signInWithGoogleCredential(idToken, new FirebaseAuthManager.OnAuthResultListener() {
             @Override
@@ -205,6 +226,7 @@ public class LoginActivity extends AppCompatActivity {
         progressLogin.setVisibility(loading ? View.VISIBLE : View.GONE);
         btnSubmit.setEnabled(!loading);
         btnGoogleLogin.setEnabled(!loading);
+        btnGithubLogin.setEnabled(!loading);
         btnToggleMode.setEnabled(!loading);
         btnContinueGuest.setEnabled(!loading);
     }
