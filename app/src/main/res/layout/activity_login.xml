@@ -188,6 +188,23 @@
             app:strokeColor="?attr/colorOutline" />
 
         <com.google.android.material.button.MaterialButton
+            android:id="@+id/btn_biometric_login"
+            style="@style/Widget.Material3.Button.OutlinedButton"
+            android:layout_width="match_parent"
+            android:layout_height="56dp"
+            android:layout_marginTop="12dp"
+            android:text="@string/login_btn_biometric"
+            android:textColor="?attr/colorOnSurface"
+            android:textSize="16sp"
+            app:cornerRadius="12dp"
+            app:icon="@drawable/ic_fingerprint"
+            app:iconGravity="textStart"
+            app:iconPadding="12dp"
+            app:iconSize="24dp"
+            app:iconTint="@null"
+            app:strokeColor="?attr/colorOutline" />
+
+        <com.google.android.material.button.MaterialButton
             android:id="@+id/btn_continue_guest"
             style="@style/Widget.Material3.Button.TextButton"
             android:layout_width="wrap_content"

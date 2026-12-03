@@ -62,5 +62,6 @@
     <string name="login_o_continua">o continúa con</string>
     <string name="login_btn_google">Iniciar sesión con Google</string>
     <string name="login_btn_github">Iniciar sesión con GitHub</string>
+    <string name="login_btn_biometric">Iniciar sesión con Biometría</string>
     <string name="login_btn_modo_local">Continuar en modo local</string>
 </resources>
