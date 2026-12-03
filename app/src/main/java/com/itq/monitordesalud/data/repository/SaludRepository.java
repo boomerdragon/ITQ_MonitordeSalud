@@ -79,6 +79,9 @@ public class SaludRepository {
     /** Contador de pasos acumulados pendientes por guardar en disco (Room). */
     private int pendingStepsSinceLastSave = 0;
 
+    /** Ultimo ID de usuario autenticado conocido para detectar cambios de cuenta. */
+    private String lastKnownUserId = null;
+
     /**
      * Constructor privado del Repositorio (Patron Singleton).
      *
@@ -94,8 +97,25 @@ public class SaludRepository {
         this.dailyGoalLiveData.setValue(preferences.getDailyGoal());
 
         authManager.getCurrentUserLiveData().observeForever(user -> {
-            if (user != null) {
-                downloadCloudHistory(user.getUid());
+            String newUid = user != null ? user.getUid() : null;
+            if (newUid == null) {
+                lastKnownUserId = null;
+                ioExecutor.execute(() -> {
+                    pasoDao.deleteAll();
+                    cachedTodayPaso = null;
+                    pendingStepsSinceLastSave = 0;
+                    preferences.setDailyGoal(StepPreferences.DEFAULT_DAILY_GOAL);
+                    dailyGoalLiveData.postValue(StepPreferences.DEFAULT_DAILY_GOAL);
+                    ensureTodayLoadedLocked();
+                });
+            } else if (!newUid.equals(lastKnownUserId)) {
+                lastKnownUserId = newUid;
+                ioExecutor.execute(() -> {
+                    pasoDao.deleteAll();
+                    cachedTodayPaso = null;
+                    pendingStepsSinceLastSave = 0;
+                    downloadCloudHistory(newUid);
+                });
             }
         });
 
@@ -437,9 +457,9 @@ public class SaludRepository {
                 .get()
                 .addOnSuccessListener(documentSnapshot -> {
                     if (documentSnapshot != null && documentSnapshot.exists()) {
-                        Long cloudGoal = documentSnapshot.getLong("dailyGoal");
-                        if (cloudGoal != null) {
-                            int goalInt = cloudGoal.intValue();
+                        Number cloudGoalNum = (Number) documentSnapshot.get("dailyGoal");
+                        if (cloudGoalNum != null) {
+                            int goalInt = cloudGoalNum.intValue();
                             preferences.setDailyGoal(goalInt);
                             dailyGoalLiveData.postValue(goalInt);
                         }
@@ -451,30 +471,39 @@ public class SaludRepository {
                 .collection("registro_pasos")
                 .get()
                 .addOnSuccessListener(querySnapshot -> {
-                    if (querySnapshot == null || querySnapshot.isEmpty()) {
-                        return;
-                    }
                     ioExecutor.execute(() -> {
-                        for (DocumentSnapshot doc : querySnapshot.getDocuments()) {
-                            String fechaId = doc.getString("fechaId");
-                            Long pasos = doc.getLong("pasosAcumulados");
-                            Double dist = doc.getDouble("distanciaKm");
-                            Double cal = doc.getDouble("caloriasKcal");
-                            Boolean meta = doc.getBoolean("metaAlcanzada");
-                            Long lastUpdated = doc.getLong("lastUpdatedAt");
+                        if (querySnapshot != null && !querySnapshot.isEmpty()) {
+                            for (DocumentSnapshot doc : querySnapshot.getDocuments()) {
+                                String fechaId = doc.getString("fechaId");
+                                Number pasosNum = (Number) doc.get("pasosAcumulados");
+                                int pasos = pasosNum != null ? pasosNum.intValue() : 0;
 
-                            if (fechaId != null) {
-                                PasoEntity entity = new PasoEntity(
-                                        fechaId,
-                                        pasos != null ? pasos.intValue() : 0,
-                                        dist != null ? dist : 0.0,
-                                        cal != null ? cal : 0.0,
-                                        Boolean.TRUE.equals(meta),
-                                        lastUpdated != null ? lastUpdated : System.currentTimeMillis()
-                                );
-                                pasoDao.insertOrUpdate(entity);
+                                Number distNum = (Number) doc.get("distanciaKm");
+                                double dist = distNum != null ? distNum.doubleValue() : (pasos * 0.75 / 1000);
+
+                                Number calNum = (Number) doc.get("caloriasKcal");
+                                double cal = calNum != null ? calNum.doubleValue() : (pasos * 0.04);
+
+                                Boolean meta = doc.getBoolean("metaAlcanzada");
+                                boolean metaAlcanzada = meta != null ? meta : (pasos >= 10000);
+
+                                Number lastUpdatedNum = (Number) doc.get("lastUpdatedAt");
+                                long lastUpdated = lastUpdatedNum != null ? lastUpdatedNum.longValue() : System.currentTimeMillis();
+
+                                if (fechaId != null) {
+                                    PasoEntity entity = new PasoEntity(
+                                            fechaId,
+                                            pasos,
+                                            dist,
+                                            cal,
+                                            metaAlcanzada,
+                                            lastUpdated
+                                    );
+                                    pasoDao.insertOrUpdate(entity);
+                                }
                             }
                         }
+                        cachedTodayPaso = null;
                         ensureTodayLoadedLocked();
                     });
                 });

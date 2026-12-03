@@ -55,5 +55,11 @@ public interface PasoDao {
      */
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     void insertOrUpdate(PasoEntity paso);
+
+    /**
+     * Elimina todos los registros de pasos almacenados localmente.
+     */
+    @Query("DELETE FROM registro_pasos")
+    void deleteAll();
 }
 
